@@ -25,7 +25,7 @@ npm run dev
 
 Abrí [http://localhost:4317](http://localhost:4317).
 
-En desarrollo usa PGlite (Postgres en memoria). Al publicar con base de datos, las migraciones de `migrations/` se aplican en el build.
+En desarrollo usa PGlite local. Al publicar, las migraciones de `migrations/` se aplican en el build y la app exige identidad de Cursor (pensada para visibilidad private o team).
 
 ## Flujo sugerido del domingo
 

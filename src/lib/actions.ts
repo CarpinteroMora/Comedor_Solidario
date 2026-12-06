@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { assertViewer } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { APORTE_MINIMO } from "@/lib/types";
 
@@ -15,6 +16,9 @@ function revalidateAll(servicioId?: number, hermanoId?: number) {
 }
 
 export async function abrirServicio(formData: FormData) {
+  const auth = await assertViewer();
+  if (!auth.ok) return { error: auth.error };
+
   const fecha = String(formData.get("fecha") ?? "").trim();
   const comunidadId = Number(formData.get("comunidad_id"));
   const menu = String(formData.get("menu") ?? "").trim();
@@ -42,6 +46,9 @@ export async function abrirServicio(formData: FormData) {
 }
 
 export async function actualizarServicio(formData: FormData) {
+  const auth = await assertViewer();
+  if (!auth.ok) return { error: auth.error };
+
   const id = Number(formData.get("id"));
   const comunidadId = Number(formData.get("comunidad_id"));
   const menu = String(formData.get("menu") ?? "").trim();
@@ -57,6 +64,9 @@ export async function actualizarServicio(formData: FormData) {
 }
 
 export async function registrarAtencion(formData: FormData) {
+  const auth = await assertViewer();
+  if (!auth.ok) return { error: auth.error };
+
   const servicioId = Number(formData.get("servicio_id"));
   const seudonimo = String(formData.get("seudonimo") ?? "").trim();
   const aporteRaw = String(formData.get("aporte") ?? "").trim();
@@ -127,6 +137,9 @@ export async function registrarAtencion(formData: FormData) {
 }
 
 export async function eliminarAtencion(formData: FormData) {
+  const auth = await assertViewer();
+  if (!auth.ok) return { error: auth.error };
+
   const id = Number(formData.get("id"));
   const servicioId = Number(formData.get("servicio_id"));
   await sql("delete from atenciones where id = $1", [id]);
@@ -135,6 +148,9 @@ export async function eliminarAtencion(formData: FormData) {
 }
 
 export async function agregarInsumo(formData: FormData) {
+  const auth = await assertViewer();
+  if (!auth.ok) return { error: auth.error };
+
   const servicioId = Number(formData.get("servicio_id"));
   const nombre = String(formData.get("nombre") ?? "").trim();
   const cantidad = Number(formData.get("cantidad") ?? 0);
@@ -155,6 +171,9 @@ export async function agregarInsumo(formData: FormData) {
 }
 
 export async function eliminarInsumo(formData: FormData) {
+  const auth = await assertViewer();
+  if (!auth.ok) return { error: auth.error };
+
   const id = Number(formData.get("id"));
   const servicioId = Number(formData.get("servicio_id"));
   await sql("delete from insumos_usados where id = $1", [id]);
@@ -163,6 +182,9 @@ export async function eliminarInsumo(formData: FormData) {
 }
 
 export async function actualizarHermano(formData: FormData) {
+  const auth = await assertViewer();
+  if (!auth.ok) return { error: auth.error };
+
   const id = Number(formData.get("id"));
   const seudonimo = String(formData.get("seudonimo") ?? "").trim();
   const notas = String(formData.get("notas") ?? "").trim();
@@ -194,6 +216,9 @@ export async function actualizarHermano(formData: FormData) {
 }
 
 export async function guardarFichaMovilidad(formData: FormData) {
+  const auth = await assertViewer();
+  if (!auth.ok) return { error: auth.error };
+
   const hermanoId = Number(formData.get("hermano_id"));
   const tipo = String(formData.get("tipo") ?? "reducida") as "reducida" | "nula";
   const ayudas = String(formData.get("ayudas") ?? "").trim();
