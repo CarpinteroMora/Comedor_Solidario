@@ -15,6 +15,8 @@ https://carpinteromora.github.io/Comedor_Solidario/
 
 Cualquier persona de la comunidad puede abrir ese enlace desde el celular o la computadora.
 
+Si el enlace todavía no abre, en el repositorio andá a **Settings → Pages** y en Source elegí **GitHub Actions** (o **Deploy from a branch**: `gh-pages` / `/`).
+
 ## Qué permite
 
 - Abrir el servicio de cada domingo con la comunidad a cargo
