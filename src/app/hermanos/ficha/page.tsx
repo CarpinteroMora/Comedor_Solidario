@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { FichaMovilidadForm } from "@/components/ficha-movilidad-form";
 import { HermanoEditForm } from "@/components/hermano-edit-form";
+import { useStore } from "@/components/store-provider";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -10,54 +14,36 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getFichaByHermano, getHermano } from "@/lib/data";
-import { sql } from "@/lib/db";
-import { formatDate, formatMoney, toDateISO } from "@/lib/utils";
+import { getFichaByHermano, getHermano, listVisitas } from "@/lib/store";
+import { formatDate, formatMoney } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+function HermanoFichaInner() {
+  const { ready, data } = useStore();
+  const params = useSearchParams();
+  const id = Number(params.get("id"));
 
-async function listVisitas(hermanoId: number) {
-  const rows = await sql<Record<string, unknown>>(
-    `select a.aporte, a.raciones, a.observaciones, s.fecha, s.id as servicio_id, c.nombre as comunidad
-     from atenciones a
-     join servicios s on s.id = a.servicio_id
-     join comunidades c on c.id = s.comunidad_id
-     where a.hermano_id = $1
-     order by s.fecha desc`,
-    [hermanoId],
-  );
-  return rows.map((row) => ({
-    aporte: Number(row.aporte ?? 0),
-    raciones: Number(row.raciones ?? 0),
-    observaciones: String(row.observaciones ?? ""),
-    fecha: toDateISO(row.fecha as string | Date),
-    servicio_id: Number(row.servicio_id),
-    comunidad: String(row.comunidad),
-  }));
-}
+  if (!ready) return <p className="text-muted-foreground">Cargando ficha…</p>;
 
-export default async function HermanoDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id: idParam } = await params;
-  const id = Number(idParam);
-  if (!id) notFound();
+  const hermano = id ? getHermano(id, data) : null;
+  if (!hermano) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Hermano no encontrado</CardTitle>
+          <CardDescription>Volvé al listado de hermanos.</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
-  const [hermano, ficha, visitas] = await Promise.all([
-    getHermano(id),
-    getFichaByHermano(id),
-    listVisitas(id),
-  ]);
-
-  if (!hermano) notFound();
+  const ficha = getFichaByHermano(hermano.id, data);
+  const visitas = listVisitas(hermano.id, data);
 
   return (
     <div className="space-y-6">
       <div>
         <p className="text-sm text-muted-foreground">
-          <Link href="/hermanos" className="hover:text-foreground">
+          <Link href="/hermanos/" className="hover:text-foreground">
             Hermanos
           </Link>{" "}
           / ficha
@@ -106,7 +92,7 @@ export default async function HermanoDetailPage({
             visitas.map((v, index) => (
               <Link
                 key={`${v.servicio_id}-${index}`}
-                href={`/servicios/${v.servicio_id}`}
+                href={`/servicios/detalle/?id=${v.servicio_id}`}
                 className="block rounded-lg border border-border/80 bg-background/60 p-3 hover:border-primary/40"
               >
                 <p className="font-medium">{formatDate(v.fecha)}</p>
@@ -120,5 +106,13 @@ export default async function HermanoDetailPage({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function HermanoFichaPage() {
+  return (
+    <Suspense fallback={<p className="text-muted-foreground">Cargando ficha…</p>}>
+      <HermanoFichaInner />
+    </Suspense>
   );
 }

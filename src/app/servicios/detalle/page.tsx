@@ -1,9 +1,13 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { AtencionForm } from "@/components/atencion-form";
 import { DeleteAtencionButton, DeleteInsumoButton } from "@/components/delete-buttons";
 import { InsumoForm } from "@/components/insumo-form";
 import { ServicioEditForm } from "@/components/servicio-edit-form";
+import { useStore } from "@/components/store-provider";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -17,42 +21,45 @@ import {
   listAtenciones,
   listComunidades,
   listInsumos,
-} from "@/lib/data";
+} from "@/lib/store";
 import { APORTE_MINIMO } from "@/lib/types";
 import { formatDate, formatMoney } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+function ServicioDetailInner() {
+  const { ready, data } = useStore();
+  const params = useSearchParams();
+  const id = Number(params.get("id"));
 
-export default async function ServicioDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id: idParam } = await params;
-  const id = Number(idParam);
-  if (!id) notFound();
+  if (!ready) return <p className="text-muted-foreground">Cargando servicio…</p>;
 
-  const [servicio, comunidades, atenciones, insumos] = await Promise.all([
-    getServicio(id),
-    listComunidades(),
-    listAtenciones(id),
-    listInsumos(id),
-  ]);
+  const servicio = id ? getServicio(id, data) : null;
+  if (!servicio) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Servicio no encontrado</CardTitle>
+          <CardDescription>
+            Volvé a Domingos y abrí el servicio que quieras registrar.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
-  if (!servicio) notFound();
+  const comunidades = listComunidades(data);
+  const atenciones = listAtenciones(servicio.id, data);
+  const insumos = listInsumos(servicio.id, data);
 
   return (
     <div className="space-y-6">
       <div>
         <p className="text-sm text-muted-foreground">
-          <Link href="/servicios" className="hover:text-foreground">
+          <Link href="/servicios/" className="hover:text-foreground">
             Domingos
           </Link>{" "}
           / servicio
         </p>
-        <h1 className="mt-1 font-display text-3xl">
-          {formatDate(servicio.fecha)}
-        </h1>
+        <h1 className="mt-1 font-display text-3xl">{formatDate(servicio.fecha)}</h1>
         <p className="mt-1 text-muted-foreground">
           Comunidad: {servicio.comunidad_nombre}
         </p>
@@ -109,14 +116,12 @@ export default async function ServicioDetailPage({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
-                    href={`/hermanos/${a.hermano_id}`}
+                    href={`/hermanos/ficha/?id=${a.hermano_id}`}
                     className="font-medium hover:underline"
                   >
                     {a.seudonimo}
                   </Link>
-                  {a.movilidad_reducida ? (
-                    <Badge variant="soft">Movilidad</Badge>
-                  ) : null}
+                  {a.movilidad_reducida ? <Badge variant="soft">Movilidad</Badge> : null}
                   {a.aporte > 0 && a.aporte < APORTE_MINIMO ? (
                     <Badge variant="outline">Aporte bajo mínimo</Badge>
                   ) : null}
@@ -127,7 +132,7 @@ export default async function ServicioDetailPage({
                   {a.observaciones ? ` · ${a.observaciones}` : ""}
                 </p>
               </div>
-              <DeleteAtencionButton id={a.id} servicioId={servicio.id} />
+              <DeleteAtencionButton id={a.id} />
             </div>
           ))}
         </CardContent>
@@ -155,7 +160,7 @@ export default async function ServicioDetailPage({
                       {i.cantidad} {i.unidad}
                     </p>
                   </div>
-                  <DeleteInsumoButton id={i.id} servicioId={servicio.id} />
+                  <DeleteInsumoButton id={i.id} />
                 </div>
               ))
             )}
@@ -163,5 +168,13 @@ export default async function ServicioDetailPage({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function ServicioDetailPage() {
+  return (
+    <Suspense fallback={<p className="text-muted-foreground">Cargando servicio…</p>}>
+      <ServicioDetailInner />
+    </Suspense>
   );
 }

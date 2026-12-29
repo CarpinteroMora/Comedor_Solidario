@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useStore } from "@/components/store-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,13 +11,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { listServicios } from "@/lib/data";
+import { listServicios } from "@/lib/store";
 import { formatDate, formatMoney } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
-
-export default async function ServiciosPage() {
-  const servicios = await listServicios();
+export default function ServiciosPage() {
+  const { ready, data } = useStore();
+  if (!ready) return <p className="text-muted-foreground">Cargando domingos…</p>;
+  const servicios = listServicios(data);
 
   return (
     <div className="space-y-6">
@@ -42,15 +45,13 @@ export default async function ServiciosPage() {
       ) : (
         <div className="grid gap-3">
           {servicios.map((s) => (
-            <Link key={s.id} href={`/servicios/${s.id}`}>
+            <Link key={s.id} href={`/servicios/detalle/?id=${s.id}`}>
               <Card className="transition hover:border-primary/40">
                 <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-display text-xl">{formatDate(s.fecha)}</p>
                     <p className="text-sm text-muted-foreground">{s.comunidad_nombre}</p>
-                    {s.menu ? (
-                      <p className="mt-2 line-clamp-1 text-sm">{s.menu}</p>
-                    ) : null}
+                    {s.menu ? <p className="mt-2 line-clamp-1 text-sm">{s.menu}</p> : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={s.cerrado ? "secondary" : "soft"}>

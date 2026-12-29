@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { AbrirServicioForm } from "@/components/abrir-servicio-form";
+import { useStore } from "@/components/store-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,18 +17,17 @@ import {
   getServicioByFecha,
   listComunidades,
   listServicios,
-} from "@/lib/data";
+} from "@/lib/store";
 import { formatDate, formatMoney, todayISO } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+export default function HomePage() {
+  const { ready, data } = useStore();
+  if (!ready) return <p className="text-muted-foreground">Cargando el comedor…</p>;
 
-export default async function HomePage() {
-  const [stats, comunidades, servicios, deHoy] = await Promise.all([
-    getDashboardStats(),
-    listComunidades(),
-    listServicios(),
-    getServicioByFecha(todayISO()),
-  ]);
+  const stats = getDashboardStats(data);
+  const comunidades = listComunidades(data);
+  const servicios = listServicios(data);
+  const deHoy = getServicioByFecha(todayISO(), data);
   const recientes = servicios.slice(0, 4);
 
   return (
@@ -46,11 +48,9 @@ export default async function HomePage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center gap-3">
-            <Badge variant="soft">
-              {deHoy.cerrado ? "Cerrado" : "Abierto"}
-            </Badge>
+            <Badge variant="soft">{deHoy.cerrado ? "Cerrado" : "Abierto"}</Badge>
             <Button asChild>
-              <Link href={`/servicios/${deHoy.id}`}>Continuar registro</Link>
+              <Link href={`/servicios/detalle/?id=${deHoy.id}`}>Continuar registro</Link>
             </Button>
           </CardContent>
         </Card>
@@ -85,7 +85,7 @@ export default async function HomePage() {
               recientes.map((s) => (
                 <Link
                   key={s.id}
-                  href={`/servicios/${s.id}`}
+                  href={`/servicios/detalle/?id=${s.id}`}
                   className="block rounded-lg border border-border/80 bg-background/70 p-3 transition hover:border-primary/40"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -102,7 +102,7 @@ export default async function HomePage() {
               ))
             )}
             <Button asChild variant="outline" className="w-full">
-              <Link href="/servicios">Ver todos los domingos</Link>
+              <Link href="/servicios/">Ver todos los domingos</Link>
             </Button>
           </CardContent>
         </Card>

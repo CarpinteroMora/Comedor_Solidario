@@ -1,4 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { useStore } from "@/components/store-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,17 +14,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { listHermanos } from "@/lib/data";
+import { listHermanos } from "@/lib/store";
 
-export const dynamic = "force-dynamic";
-
-export default async function HermanosPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
-  const { q } = await searchParams;
-  const hermanos = await listHermanos(q);
+function HermanosInner() {
+  const { ready, data } = useStore();
+  const params = useSearchParams();
+  const q = params.get("q") ?? "";
+  if (!ready) return <p className="text-muted-foreground">Cargando hermanos…</p>;
+  const hermanos = listHermanos(q, data);
 
   return (
     <div className="space-y-6">
@@ -64,7 +66,7 @@ export default async function HermanosPage({
       ) : (
         <div className="grid gap-3">
           {hermanos.map((h) => (
-            <Link key={h.id} href={`/hermanos/${h.id}`}>
+            <Link key={h.id} href={`/hermanos/ficha/?id=${h.id}`}>
               <Card className="transition hover:border-primary/40">
                 <CardContent className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -86,5 +88,13 @@ export default async function HermanosPage({
         </div>
       )}
     </div>
+  );
+}
+
+export default function HermanosPage() {
+  return (
+    <Suspense fallback={<p className="text-muted-foreground">Cargando hermanos…</p>}>
+      <HermanosInner />
+    </Suspense>
   );
 }

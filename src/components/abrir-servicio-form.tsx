@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { abrirServicio } from "@/lib/actions";
+import { useState } from "react";
+import { useStore } from "@/components/store-provider";
+import { abrirServicio } from "@/lib/store";
 import type { Comunidad } from "@/lib/types";
 import { todayISO } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -12,22 +13,28 @@ import { Textarea } from "@/components/ui/textarea";
 
 export function AbrirServicioForm({ comunidades }: { comunidades: Comunidad[] }) {
   const router = useRouter();
+  const { refresh } = useStore();
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
 
   return (
     <form
       className="space-y-4"
-      action={(formData) => {
+      onSubmit={(event) => {
+        event.preventDefault();
         setError(null);
-        startTransition(async () => {
-          const result = await abrirServicio(formData);
-          if (result.error && !result.id) {
-            setError(result.error);
-            return;
-          }
-          if (result.id) router.push(`/servicios/${result.id}`);
+        const formData = new FormData(event.currentTarget);
+        const result = abrirServicio({
+          fecha: String(formData.get("fecha") ?? "").trim(),
+          comunidad_id: Number(formData.get("comunidad_id")),
+          menu: String(formData.get("menu") ?? "").trim(),
+          notas: String(formData.get("notas") ?? "").trim(),
         });
+        if (result.error && !result.id) {
+          setError(result.error);
+          return;
+        }
+        refresh();
+        if (result.id) router.push(`/servicios/detalle/?id=${result.id}`);
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -66,8 +73,8 @@ export function AbrirServicioForm({ comunidades }: { comunidades: Comunidad[] })
         <Textarea id="notas" name="notas" placeholder="Observaciones generales" rows={2} />
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-        {pending ? "Abriendo…" : "Abrir servicio del domingo"}
+      <Button type="submit" className="w-full sm:w-auto">
+        Abrir servicio del domingo
       </Button>
     </form>
   );

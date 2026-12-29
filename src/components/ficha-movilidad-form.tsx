@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { guardarFichaMovilidad } from "@/lib/actions";
+import { useState } from "react";
+import { useStore } from "@/components/store-provider";
+import { guardarFichaMovilidad } from "@/lib/store";
 import type { FichaMovilidad } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,20 +16,27 @@ export function FichaMovilidadForm({
   hermanoId: number;
   ficha: FichaMovilidad | null;
 }) {
+  const { refresh } = useStore();
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
 
   return (
     <form
       className="space-y-4"
-      action={(formData) => {
-        startTransition(async () => {
-          await guardarFichaMovilidad(formData);
-          setMessage("Ficha de movilidad guardada.");
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        guardarFichaMovilidad({
+          hermano_id: hermanoId,
+          tipo: String(formData.get("tipo") ?? "reducida") as "reducida" | "nula",
+          ayudas: String(formData.get("ayudas") ?? "").trim(),
+          cuidados: String(formData.get("cuidados") ?? "").trim(),
+          contacto_emergencia: String(formData.get("contacto_emergencia") ?? "").trim(),
+          notas: String(formData.get("notas") ?? "").trim(),
         });
+        refresh();
+        setMessage("Ficha de movilidad guardada.");
       }}
     >
-      <input type="hidden" name="hermano_id" value={hermanoId} />
       <div className="space-y-2">
         <Label htmlFor="tipo">Tipo</Label>
         <select
@@ -74,9 +82,7 @@ export function FichaMovilidadForm({
         <Textarea id="notas" name="notas" defaultValue={ficha?.notas} rows={2} />
       </div>
       {message ? <p className="text-sm text-primary">{message}</p> : null}
-      <Button type="submit" disabled={pending}>
-        {pending ? "Guardando…" : "Guardar ficha de movilidad"}
-      </Button>
+      <Button type="submit">Guardar ficha de movilidad</Button>
     </form>
   );
 }

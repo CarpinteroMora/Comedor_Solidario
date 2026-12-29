@@ -7,10 +7,11 @@ import { PARROQUIA } from "@/lib/types";
 
 const links = [
   { href: "/", label: "Inicio" },
-  { href: "/servicios", label: "Domingos" },
-  { href: "/hermanos", label: "Hermanos" },
-  { href: "/movilidad", label: "Movilidad" },
-  { href: "/reportes", label: "Reportes" },
+  { href: "/servicios/", label: "Domingos" },
+  { href: "/hermanos/", label: "Hermanos" },
+  { href: "/movilidad/", label: "Movilidad" },
+  { href: "/reportes/", label: "Reportes" },
+  { href: "/respaldo/", label: "Respaldo" },
 ];
 
 export function SiteHeader() {
@@ -33,10 +34,11 @@ export function SiteHeader() {
         </div>
         <nav className="flex gap-1 overflow-x-auto pb-1">
           {links.map((link) => {
+            const path = pathname.endsWith("/") || pathname === "/" ? pathname : `${pathname}/`;
             const active =
               link.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(link.href);
+                ? path === "/"
+                : path.startsWith(link.href);
             return (
               <Link
                 key={link.href}

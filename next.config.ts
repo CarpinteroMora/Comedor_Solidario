@@ -1,14 +1,14 @@
 import type { NextConfig } from "next";
 
+const repo = "Comedor_Solidario";
+const isPages = process.env.GITHUB_PAGES === "1";
+
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@electric-sql/pglite", "pg"],
-  webpack: (config) => {
-    config.resolve.extensionAlias = {
-      ...(config.resolve.extensionAlias ?? {}),
-      ".js": [".ts", ".tsx", ".js"],
-    };
-    return config;
-  },
+  output: "export",
+  images: { unoptimized: true },
+  trailingSlash: true,
+  basePath: isPages ? `/${repo}` : "",
+  assetPrefix: isPages ? `/${repo}/` : undefined,
 };
 
 export default nextConfig;

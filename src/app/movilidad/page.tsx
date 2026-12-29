@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useStore } from "@/components/store-provider";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -7,12 +10,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { listFichasMovilidad } from "@/lib/data";
+import { listFichasMovilidad } from "@/lib/store";
 
-export const dynamic = "force-dynamic";
-
-export default async function MovilidadPage() {
-  const fichas = await listFichasMovilidad();
+export default function MovilidadPage() {
+  const { ready, data } = useStore();
+  if (!ready) return <p className="text-muted-foreground">Cargando fichas…</p>;
+  const fichas = listFichasMovilidad(data);
 
   return (
     <div className="space-y-6">
@@ -36,7 +39,7 @@ export default async function MovilidadPage() {
       ) : (
         <div className="grid gap-3">
           {fichas.map((f) => (
-            <Link key={f.id} href={`/hermanos/${f.hermano_id}`}>
+            <Link key={f.id} href={`/hermanos/ficha/?id=${f.hermano_id}`}>
               <Card className="transition hover:border-primary/40">
                 <CardContent className="space-y-2 p-5">
                   <div className="flex flex-wrap items-center gap-2">

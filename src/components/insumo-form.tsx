@@ -1,32 +1,40 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { agregarInsumo } from "@/lib/actions";
+import { useState } from "react";
+import { useStore } from "@/components/store-provider";
+import { agregarInsumo } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function InsumoForm({ servicioId }: { servicioId: number }) {
+  const { refresh } = useStore();
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
 
   return (
     <form
       className="grid gap-3 sm:grid-cols-4"
-      action={(formData) => {
-        setError(null);
-        startTransition(async () => {
-          const result = await agregarInsumo(formData);
-          if (result.error) {
-            setError(result.error);
-            return;
-          }
-          (document.getElementById("insumo-form") as HTMLFormElement | null)?.reset();
-        });
-      }}
       id="insumo-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError(null);
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        const result = agregarInsumo({
+          servicio_id: servicioId,
+          nombre: String(formData.get("nombre") ?? ""),
+          cantidad: Number(formData.get("cantidad") ?? 0),
+          unidad: String(formData.get("unidad") ?? "u"),
+          notas: String(formData.get("notas") ?? ""),
+        });
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        form.reset();
+        refresh();
+      }}
     >
-      <input type="hidden" name="servicio_id" value={servicioId} />
       <div className="space-y-2 sm:col-span-2">
         <Label htmlFor="nombre">Insumo</Label>
         <Input id="nombre" name="nombre" required placeholder="Arroz, aceite, pan…" />
@@ -41,8 +49,8 @@ export function InsumoForm({ servicioId }: { servicioId: number }) {
       </div>
       {error ? <p className="text-sm text-destructive sm:col-span-4">{error}</p> : null}
       <div className="sm:col-span-4">
-        <Button type="submit" variant="secondary" disabled={pending}>
-          {pending ? "Agregando…" : "Agregar insumo"}
+        <Button type="submit" variant="secondary">
+          Agregar insumo
         </Button>
       </div>
     </form>

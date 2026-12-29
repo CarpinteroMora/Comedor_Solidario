@@ -1,55 +1,39 @@
 "use client";
 
-import { useTransition } from "react";
-import { eliminarAtencion, eliminarInsumo } from "@/lib/actions";
+import { useStore } from "@/components/store-provider";
+import { eliminarAtencion, eliminarInsumo } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 
-export function DeleteAtencionButton({
-  id,
-  servicioId,
-}: {
-  id: number;
-  servicioId: number;
-}) {
-  const [pending, startTransition] = useTransition();
+export function DeleteAtencionButton({ id }: { id: number; servicioId?: number }) {
+  const { refresh } = useStore();
   return (
-    <form
-      action={(formData) => {
-        startTransition(async () => {
-          await eliminarAtencion(formData);
-        });
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={() => {
+        eliminarAtencion(id);
+        refresh();
       }}
     >
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="servicio_id" value={servicioId} />
-      <Button type="submit" variant="ghost" size="sm" disabled={pending}>
-        Quitar
-      </Button>
-    </form>
+      Quitar
+    </Button>
   );
 }
 
-export function DeleteInsumoButton({
-  id,
-  servicioId,
-}: {
-  id: number;
-  servicioId: number;
-}) {
-  const [pending, startTransition] = useTransition();
+export function DeleteInsumoButton({ id }: { id: number; servicioId?: number }) {
+  const { refresh } = useStore();
   return (
-    <form
-      action={(formData) => {
-        startTransition(async () => {
-          await eliminarInsumo(formData);
-        });
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={() => {
+        eliminarInsumo(id);
+        refresh();
       }}
     >
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="servicio_id" value={servicioId} />
-      <Button type="submit" variant="ghost" size="sm" disabled={pending}>
-        Quitar
-      </Button>
-    </form>
+      Quitar
+    </Button>
   );
 }

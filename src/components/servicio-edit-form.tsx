@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { actualizarServicio } from "@/lib/actions";
+import { useState } from "react";
+import { useStore } from "@/components/store-provider";
+import { actualizarServicio } from "@/lib/store";
 import type { Comunidad, Servicio } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -14,20 +15,26 @@ export function ServicioEditForm({
   servicio: Servicio;
   comunidades: Comunidad[];
 }) {
+  const { refresh } = useStore();
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
 
   return (
     <form
       className="space-y-4"
-      action={(formData) => {
-        startTransition(async () => {
-          await actualizarServicio(formData);
-          setMessage("Servicio actualizado.");
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        actualizarServicio({
+          id: servicio.id,
+          comunidad_id: Number(formData.get("comunidad_id")),
+          menu: String(formData.get("menu") ?? "").trim(),
+          notas: String(formData.get("notas") ?? "").trim(),
+          cerrado: String(formData.get("cerrado") ?? "") === "on",
         });
+        refresh();
+        setMessage("Servicio actualizado.");
       }}
     >
-      <input type="hidden" name="id" value={servicio.id} />
       <div className="space-y-2">
         <Label htmlFor="comunidad_id">Comunidad a cargo</Label>
         <select
@@ -60,8 +67,8 @@ export function ServicioEditForm({
         Servicio cerrado
       </label>
       {message ? <p className="text-sm text-primary">{message}</p> : null}
-      <Button type="submit" variant="secondary" disabled={pending}>
-        {pending ? "Guardando…" : "Guardar cambios"}
+      <Button type="submit" variant="secondary">
+        Guardar cambios
       </Button>
     </form>
   );

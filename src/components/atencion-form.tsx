@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { registrarAtencion } from "@/lib/actions";
+import { useState } from "react";
+import { useStore } from "@/components/store-provider";
+import { registrarAtencion } from "@/lib/store";
 import { APORTE_MINIMO } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,37 +10,49 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export function AtencionForm({ servicioId }: { servicioId: number }) {
+  const { refresh } = useStore();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [movilidad, setMovilidad] = useState(false);
-  const [pending, startTransition] = useTransition();
 
   return (
     <form
       className="space-y-4"
-      action={(formData) => {
+      id="atencion-form"
+      onSubmit={(event) => {
+        event.preventDefault();
         setError(null);
         setNotice(null);
-        startTransition(async () => {
-          const result = await registrarAtencion(formData);
-          if (result.error) {
-            setError(result.error);
-            return;
-          }
-          if (result.aporteBajo) {
-            setNotice(
-              `Registrado. El aporte quedó bajo el mínimo dignificador de $${APORTE_MINIMO}.`,
-            );
-          } else {
-            setNotice("Hermano registrado en el servicio.");
-          }
-          (document.getElementById("atencion-form") as HTMLFormElement | null)?.reset();
-          setMovilidad(false);
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        const aporteRaw = String(formData.get("aporte") ?? "").trim();
+        const result = registrarAtencion({
+          servicio_id: servicioId,
+          seudonimo: String(formData.get("seudonimo") ?? "").trim(),
+          aporte: aporteRaw === "" ? APORTE_MINIMO : Number(aporteRaw),
+          raciones: Number(formData.get("raciones") ?? 1),
+          observaciones: String(formData.get("observaciones") ?? "").trim(),
+          movilidad_reducida: movilidad,
+          tipo_movilidad: String(formData.get("tipo_movilidad") ?? "reducida") as
+            | "reducida"
+            | "nula",
         });
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        if (result.aporteBajo) {
+          setNotice(
+            `Registrado. El aporte quedó bajo el mínimo dignificador de $${APORTE_MINIMO}.`,
+          );
+        } else {
+          setNotice("Hermano registrado en el servicio.");
+        }
+        form.reset();
+        setMovilidad(false);
+        refresh();
       }}
-      id="atencion-form"
     >
-      <input type="hidden" name="servicio_id" value={servicioId} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="seudonimo">Seudónimo del hermano</Label>
@@ -105,9 +118,7 @@ export function AtencionForm({ servicioId }: { servicioId: number }) {
       ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {notice ? <p className="text-sm text-primary">{notice}</p> : null}
-      <Button type="submit" disabled={pending}>
-        {pending ? "Registrando…" : "Registrar hermano"}
-      </Button>
+      <Button type="submit">Registrar hermano</Button>
     </form>
   );
 }
