@@ -9,13 +9,20 @@ App para administrar el comedor solidario atendido por cuatro comunidades:
 
 ## Página para compartir
 
-La app se publica en GitHub Pages:
+El HTML listo para publicar está en la carpeta [`docs/`](docs/index.html). Esa carpeta contiene `index.html` y el resto de la app.
+
+Enlace público:
 
 https://carpinteromora.github.io/Comedor_Solidario/
 
-Cualquier persona de la comunidad puede abrir ese enlace desde el celular o la computadora.
+Para activarla en GitHub:
 
-Si el enlace todavía no abre, en el repositorio andá a **Settings → Pages** y en Source elegí **GitHub Actions** (o **Deploy from a branch**: `gh-pages` / `/`).
+1. Entrá a **Settings → Pages**
+2. En **Build and deployment**, en Source elegí **Deploy from a branch**
+3. Branch: **main**, carpeta: **/docs**
+4. Guardá con **Save**
+
+Después de unos minutos, el enlace de arriba abre la app.
 
 ## Qué permite
 
@@ -35,6 +42,13 @@ npm run dev
 ```
 
 Abrí [http://localhost:4317](http://localhost:4317).
+
+Para regenerar el HTML publicable:
+
+```bash
+npm run build:pages
+rm -rf docs && cp -a out docs
+```
 
 ## Flujo sugerido del domingo
 
